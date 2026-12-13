@@ -29,7 +29,18 @@ HIGHLIGHT = ["TypeScript", "React", "Next.js", "Go", "Kotlin", "Python", "Tailwi
 
 FRAMEWORKS = {"next": "Next.js", "react": "React", "tailwindcss": "Tailwind CSS",
               "vite": "Vite", "hono": "Hono", "express": "Express"}
-SKIP_DIRS = ("node_modules/", "example/", "examples/", "fixtures/", "testdata/")
+# A database has no file extension, so GitHub's language counts never see one: a
+# repository built on Postgres looks like TypeScript and nothing else. These read the
+# dependency manifests instead, which is where the database actually shows up.
+DATABASES = ((r'"pg"\s*:|lib/pq|jackc/pgx|psycopg|postgresql', "PostgreSQL"),
+             (r'better-sqlite3|"sqlite3"\s*:|mattn/go-sqlite3|modernc\.org/sqlite|libsql', "SQLite"),
+             (r"@supabase/", "Supabase"),
+             (r"drizzle-orm", "Drizzle"),
+             (r"@prisma/client", "Prisma"),
+             (r'"ioredis"\s*:|redis/go-redis', "Redis"),
+             (r'"mongoose"\s*:|"mongodb"\s*:|go\.mongodb\.org', "MongoDB"))
+MANIFESTS = ("package.json", "go.mod", "requirements.txt", "pyproject.toml")
+SKIP_DIRS = ("node_modules/", "example/", "examples/", "fixtures/", "testdata/", "vendor/")
 
 SANS = "Segoe UI,Helvetica Neue,Helvetica,Arial,sans-serif"
 MONO = "SFMono-Regular,Menlo,Consolas,Liberation Mono,monospace"
@@ -55,6 +66,7 @@ def api(path: str):
 
 
 def frameworks_in(repo: dict) -> set[str]:
+    """Frameworks and databases named in the repository's own dependency manifests."""
     import base64
     if repo.get("size", 0) == 0:
         return set()
@@ -67,12 +79,21 @@ def frameworks_in(repo: dict) -> set[str]:
     found: set[str] = set()
     for node in tree.get("tree", []):
         path = node["path"]
-        if not path.endswith("package.json") or any(d in f"/{path}" or path.startswith(d) for d in SKIP_DIRS):
+        if path.rsplit("/", 1)[-1] not in MANIFESTS:
+            continue
+        if any(d in f"/{path}" or path.startswith(d) for d in SKIP_DIRS):
             continue
         blob = api(f"/repos/{OWNER}/{repo['name']}/contents/{path}")
         try:
-            pkg = json.loads(base64.b64decode(blob["content"]))
-        except (KeyError, ValueError):
+            raw = base64.b64decode(blob["content"]).decode("utf-8", "replace")
+        except KeyError:
+            continue
+        found |= {name for pattern, name in DATABASES if re.search(pattern, raw, re.I)}
+        if not path.endswith("package.json"):
+            continue
+        try:
+            pkg = json.loads(raw)
+        except ValueError:
             continue
         deps = {**pkg.get("dependencies", {}), **pkg.get("devDependencies", {})}
         found |= {name for dep, name in FRAMEWORKS.items() if dep in deps}
@@ -200,11 +221,15 @@ AREAS = {
     "Web": ["TypeScript", "JavaScript", "HTML", "CSS", "React", "Next.js", "Tailwind CSS", "Vite"],
     "Backend": ["Go", "Go Template", "Python", "Hono", "Express"],
     "Mobile": ["Kotlin", "Gradle", "XML", "Java", "Swift"],
-    "Data": ["SQL", "PLpgSQL"],
+    "Data": ["PostgreSQL", "SQLite", "Supabase", "Redis", "MongoDB",
+             "Drizzle", "Prisma", "SQL", "PLpgSQL"],
     "Tooling": ["Shell", "Dockerfile", "Makefile", "PowerShell", "CMake", "Batchfile", "C++", "C"],
 }
 FRAMEWORK_COLOR = {"Next.js": "#e5e7eb", "React": "#61dafb", "Tailwind CSS": "#38bdf8",
-                   "Vite": "#bd34fe", "Hono": "#ff5b11", "Express": "#9ca3af"}
+                   "Vite": "#bd34fe", "Hono": "#ff5b11", "Express": "#9ca3af",
+                   "PostgreSQL": "#8ab4e8", "SQLite": "#60c7e8", "Supabase": "#3ecf8e",
+                   "Redis": "#ff6b5e", "MongoDB": "#6cc24a", "Drizzle": "#c5f74f",
+                   "Prisma": "#cbd5e1"}
 COL_W, ROW = 162, 21
 HEAD_GAP = 16
 HEAD_Y = (60, 60 + HEAD_GAP + round(42 * .72), 60 + HEAD_GAP + round(42 * .72) + HEAD_GAP + round(15 * .72))
