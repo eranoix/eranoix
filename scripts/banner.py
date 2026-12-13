@@ -21,7 +21,7 @@ from pathlib import Path
 
 OWNER = os.environ.get("PROFILE_OWNER", "eranoix")
 NAME = "Arthur Oliveira"
-ROLE = "FULL STACK DEVELOPER"
+ROLE = "SOFTWARE ENGINEER"
 TAGLINE = "I care about what users see, and what they never have to see."
 OPEN_TO_WORK = True
 

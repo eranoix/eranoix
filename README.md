@@ -1,12 +1,12 @@
-<img src="assets/banner.svg" alt="Arthur Oliveira, full stack developer" width="100%">
+<img src="assets/banner.svg" alt="Arthur Oliveira, software engineer" width="100%">
 
-Hi, I'm Arthur. I'm a full-stack developer, and I work remotely.
+Hi, I'm Arthur. I'm a software engineer, and I work remotely.
 
 Most of what you'll find here started as a small irritation I couldn't let go of. A server I had to babysit from my phone. Paperwork that ate people's evenings. Tools that wouldn't talk to each other. I'd notice it, then keep noticing it, until building something was easier than living with it.
 
 I enjoy the part people see: making a screen feel obvious. But I get just as much out of the part they don't. A server restarts in the middle of the night and nobody notices. A payment goes through exactly once. An app keeps working after the signal is gone.
 
-**Open to remote full-stack roles.**
+**Open to remote software engineering roles.**
 
 ### What I've built, and why
 
